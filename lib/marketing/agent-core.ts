@@ -991,7 +991,12 @@ export type Parsed<T> = { ok: true; value: T } | { ok: false; errors: string[] }
 type Json = Record<string, unknown>
 const isObj = (v: unknown): v is Json => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
 const s = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
-const arr = (v: unknown) => (Array.isArray(v) ? v : [])
+/** The model sometimes sends a nested list or object as a JSON string; read it instead of dropping it */
+const unwrap = (v: unknown): unknown => {
+  if (typeof v !== 'string' || !/^\s*[[{]/.test(v)) return v
+  try { return JSON.parse(v) } catch { return v }
+}
+const arr = (v: unknown) => { const u = unwrap(v); return Array.isArray(u) ? u : [] }
 const strs = (v: unknown, maxItems: number, maxLen: number) => arr(v).map((x) => s(x, maxLen)).filter(Boolean).slice(0, maxItems)
 const chan = (v: unknown): MarketingChannel | null => (v === 'WEB' || v === 'INSTAGRAM' || v === 'FACEBOOK' ? v : null)
 const num01 = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : null)
@@ -1002,11 +1007,12 @@ export function toolInput(content: ReadonlyArray<{ type: string; name?: string; 
   return block ? block.input ?? null : null
 }
 
-export function parseStrategy(input: unknown): Parsed<Strategy> {
+export function parseStrategy(raw: unknown): Parsed<Strategy> {
+  const input = unwrap(raw)
   if (!isObj(input)) return { ok: false, errors: ['La respuesta no es un objeto'] }
   const errors: string[] = []
   const pillars = arr(input.pillars).filter(isObj).map((p) => ({
-    name: s(p.name, 60), weight: typeof p.weight === 'number' && p.weight > 0 ? p.weight : 0, description: s(p.description, 400),
+    name: s(p.name, 60), weight: Number(p.weight) > 0 ? Number(p.weight) : 0, description: s(p.description, 400),
     services: strs(p.services, 10, 80), angles: strs(p.angles, 8, 160),
   })).filter((p) => p.name && p.weight > 0)
   if (pillars.length < 3 || pillars.length > 5) errors.push(`Debe haber de 3 a 5 pilares con nombre y peso (hay ${pillars.length})`)
@@ -1020,7 +1026,8 @@ export function parseStrategy(input: unknown): Parsed<Strategy> {
   })
   const summary = s(input.summary, 1200)
   if (!summary) errors.push('Falta el resumen de la estrategia')
-  const kpi = isObj(input.kpi) ? { name: s(input.kpi.name, 80), target: s(input.kpi.target, 200), measurement: s(input.kpi.measurement, 300) } : null
+  const kpiRaw = unwrap(input.kpi)
+  const kpi = isObj(kpiRaw) ? { name: s(kpiRaw.name, 80), target: s(kpiRaw.target, 200), measurement: s(kpiRaw.measurement, 300) } : null
   if (!kpi?.name) errors.push('Falta el KPI')
   if (errors.length) return { ok: false, errors }
   const names = new Set(pillars.map((p) => p.name))

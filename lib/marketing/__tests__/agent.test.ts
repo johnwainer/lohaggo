@@ -290,6 +290,12 @@ describe('salida del modelo', () => {
     kpi: { name: 'Interacción', target: '5 %', measurement: 'Meta' },
     hypotheses: ['Los consejos rinden más'], risks: [],
   }
+  it('estrategia: acepta pilares enviados como texto JSON y pesos como texto', () => {
+    const pillar = (name: string, weight: number | string) => ({ name, weight, description: 'd', services: ['Plomería'], angles: ['a'] })
+    const r = parseStrategy({ ...strategyInput, pillars: JSON.stringify([pillar('A', '40'), pillar('B', 30), pillar('C', 30)]) })
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.value.pillars.reduce((a, p) => a + p.weight, 0)).toBe(100)
+  })
   it('estrategia: pesos a porcentaje que suman 100; calendario solo con pilares y días válidos', () => {
     const r = parseStrategy(strategyInput)
     expect(r.ok).toBe(true)

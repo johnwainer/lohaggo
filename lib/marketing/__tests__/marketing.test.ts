@@ -139,7 +139,7 @@ describe('media por red', () => {
     expect(deliveryUrl('INSTAGRAM', 'https://otra.com/a.png', { kind: 'image' })).toBe('https://otra.com/a.png')
   })
   it('Open Graph 1200×630 y póster de video', () => {
-    expect(ogImageUrl(url)).toContain('c_fill,g_auto,w_1200,h_630')
+    expect(ogImageUrl(url)).toContain('c_pad,w_1200,h_630,b_auto:predominant')
     expect(videoPosterUrl('https://res.cloudinary.com/demo/video/upload/v1/clip.mp4')).toBe('https://res.cloudinary.com/demo/video/upload/so_1,w_600,c_limit/v1/clip.jpg')
     // A photo used as a reel («foto animada»): its poster is the photo itself, vertical
     expect(videoPosterUrl(url)).toContain('c_fill,g_auto,w_400,h_711')
