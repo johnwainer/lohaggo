@@ -354,8 +354,9 @@ export async function generateStrategy(agent: Agent, instruction?: string | null
     const input = await callTool(agent, ai.defaultModel, { kind: 'marketing_agent_strategy', system: ctx.system, task: strategyTask(instruction, strategyOf(agent)), tool: STRATEGY_TOOL, maxTokens: 8000, effort: 'high' }, meter)
     const parsed = parseStrategy(input)
     if (!parsed.ok) {
-      logger.warn('Strategy rejected', { errors: parsed.errors, shape: input && typeof input === 'object' ? Object.fromEntries(Object.entries(input as Record<string, unknown>).map(([k, v]) => [k, Array.isArray(v) ? `array(${v.length})` : typeof v])) : typeof input })
-      throw new AgentError(`La estrategia no es válida: ${parsed.errors.join(' · ')}`)
+      const shape = input && typeof input === 'object' ? Object.entries(input as Record<string, unknown>).map(([k, v]) => `${k}:${Array.isArray(v) ? `lista(${v.length})` : typeof v}`).join(', ') : typeof input
+      logger.warn('Strategy rejected', { errors: parsed.errors, shape })
+      throw new AgentError(`La estrategia no es válida: ${parsed.errors.join(' · ')} (el modelo envió: ${shape || 'nada'})`)
     }
     const known = new Set(ctx.catalog.services.map((s) => s.name))
     for (const p of parsed.value.pillars) p.services = p.services.filter((s) => known.has(s))
