@@ -351,8 +351,13 @@ export async function generateStrategy(agent: Agent, instruction?: string | null
   return withRun(agent, 'strategy', { instruction: instruction ?? null }, async (meter) => {
     const ai = await assertCanSpend(agent)
     const ctx = await promptContext(agent, new Date(), { withStrategy: false })
-    const input = await callTool(agent, ai.defaultModel, { kind: 'marketing_agent_strategy', system: ctx.system, task: strategyTask(instruction, strategyOf(agent)), tool: STRATEGY_TOOL, maxTokens: 8000, effort: 'high' }, meter)
-    const parsed = parseStrategy(input)
+    const ask = (task: string) => callTool(agent, ai.defaultModel, { kind: 'marketing_agent_strategy', system: ctx.system, task, tool: STRATEGY_TOOL, maxTokens: 8000, effort: 'high' }, meter)
+    const task = strategyTask(instruction, strategyOf(agent))
+    let input = await ask(task)
+    let parsed = parseStrategy(input)
+    // Claude sometimes leaves out a required field (the pillars): one more try that says which one was missing
+    if (!parsed.ok) input = await ask(`${task}\nLa respuesta anterior estaba incompleta: ${parsed.errors.join('; ')}. Entrega TODOS los campos obligatorios, en especial pillars (de 3 a 5 pilares, cada uno con name, weight, description, services y angles) y kpi.`)
+    if (!parsed.ok) parsed = parseStrategy(input)
     if (!parsed.ok) {
       const shape = input && typeof input === 'object' ? Object.entries(input as Record<string, unknown>).map(([k, v]) => `${k}:${Array.isArray(v) ? `lista(${v.length})` : typeof v}`).join(', ') : typeof input
       logger.warn('Strategy rejected', { errors: parsed.errors, shape })

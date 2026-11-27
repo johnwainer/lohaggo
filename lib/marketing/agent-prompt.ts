@@ -189,7 +189,7 @@ export const STRATEGY_TOOL: Anthropic.Tool = {
     properties: {
       summary: { type: 'string', description: 'La estrategia en 3 a 5 frases: a quién, qué mensaje, por qué canales y cómo se medirá.' },
       pillars: {
-        type: 'array', minItems: 3, maxItems: 5,
+        type: 'array', minItems: 3, maxItems: 5, description: 'Obligatorio: de 3 a 5 pilares de contenido',
         items: {
           type: 'object',
           properties: {
