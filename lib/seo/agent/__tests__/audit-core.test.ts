@@ -188,3 +188,28 @@ describe('articles Google has not indexed', () => {
     expect(keys(f)).not.toContain('index:cerrajeria')
   })
 })
+
+describe('services with no article come first', () => {
+  const two = (): SeoFacts => {
+    const f = base()
+    f.services = [
+      { slug: 'plomeria', name: 'Plomería', category: 'Hogar', partners: 5, popular: true, requests90d: 12, reviews: 0, goodReviews: 0 },
+      { slug: 'depilacion', name: 'Depilación', category: 'Belleza', partners: 5, popular: false, requests90d: 0, reviews: 0, goodReviews: 0 },
+    ]
+    f.supply = [{ serviceSlug: 'plomeria', citySlug: 'medellin', partners: 5, requests90d: 12 }, { serviceSlug: 'depilacion', citySlug: 'medellin', partners: 5, requests90d: 0 }]
+    f.articles = [{ slug: 'a', title: 'Plomería en Medellín', publishedAt: now, updatedAt: now, words: 900, seoTitle: null, seoDescription: null, category: null, tags: [], links: [], haystack: 'Plomería en Medellín cuánto cuesta cómo contratar', bodyText: '', views: 0 }]
+    return f
+  }
+  it('the guide of a service named by no article outranks the extra angles of a covered one', () => {
+    const list = detectOpportunities(two(), cfg)
+    const lead = list.find((o) => o.dedupeKey === 'kw:depilacion:medellin:guia')
+    expect(lead?.impact).toBe('high')
+    expect(lead?.evidence).toMatchObject({ noArticle: true })
+    const covered = list.filter((o) => o.dedupeKey.startsWith('kw:plomeria:'))
+    for (const c of covered) expect(lead!.score).toBeGreaterThan(c.score)
+  })
+  it('does not boost a service some article already names', () => {
+    const list = detectOpportunities(two(), cfg)
+    expect(list.filter((o) => o.dedupeKey.startsWith('kw:plomeria:')).every((o) => !(o.evidence as { noArticle?: boolean }).noArticle)).toBe(true)
+  })
+})

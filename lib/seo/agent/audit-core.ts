@@ -117,21 +117,26 @@ function serviceCityKeywords(f: SeoFacts, config: SeoConfig): Candidate[] {
       })
     }
 
-    // (3) Supporting articles that do not exist yet
+    // (3) Supporting articles that do not exist yet. A service that no article names at all comes first: its guide
+    // is what lifts «Servicios con contenido propio», so it outranks one more angle of a service already covered
+    const nameKey = norm(s.name)
+    const noArticle = !f.articles.some((a) => norm(a.haystack).includes(nameKey))
     for (const angle of anglesFor(s.slug)) {
       const covered = f.articles.some((a) => {
         const h = norm(a.haystack)
         return (h.includes(norm(term)) || h.includes(norm(s.name))) && h.includes(norm(c.name)) && angle.covers.test(a.haystack)
       })
       if (covered) continue
-      const impact: Level = angle.weight >= 0.9 && (row.requests90d > 0 || s.popular || visible) ? 'high' : 'medium'
+      const lead = noArticle && angle.id === 'guia'
+      const impact: Level = lead || (angle.weight >= 0.9 && (row.requests90d > 0 || s.popular || visible)) ? 'high' : 'medium'
       const keyword = angle.keyword(term, c.name)
+      const base = scoreOf({ impact, effort: 'medium', demand: (demand + (visible ? 8 : 0)) * angle.weight, focus })
       out.push({
         kind: 'content_gap', title: `Artículo: «${keyword}»`,
-        detail: `Apoya a ${money}: ${angle.label.toLowerCase()} de ${term} en ${c.name}. ${row.partners} socios verificados y ${row.requests90d} solicitudes en 90 días. Enlaza a la página del servicio con la palabra clave exacta.`,
+        detail: `${lead ? `Ningún artículo del blog nombra «${s.name}» todavía. Escribirlo con ese nombre en el título y en el texto. ` : ''}Apoya a ${money}: ${angle.label.toLowerCase()} de ${term} en ${c.name}. ${row.partners} socios verificados y ${row.requests90d} solicitudes en 90 días. Enlaza a la página del servicio con la palabra clave exacta.`,
         targetUrl: money, keyword, serviceSlug: s.slug, citySlug: c.slug, impact, effort: 'medium', source: 'rules',
-        evidence: { angle: angle.id, partners: row.partners, requests90d: row.requests90d }, dedupeKey: `kw:${s.slug}:${c.slug}:${angle.id}`,
-        score: scoreOf({ impact, effort: 'medium', demand: (demand + (visible ? 8 : 0)) * angle.weight, focus }),
+        evidence: { angle: angle.id, partners: row.partners, requests90d: row.requests90d, ...(lead ? { noArticle: true } : {}) }, dedupeKey: `kw:${s.slug}:${c.slug}:${angle.id}`,
+        score: lead ? 88 + Math.min(10, Math.round(base / 10)) : base,
       })
     }
   }

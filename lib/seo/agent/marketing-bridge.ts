@@ -12,6 +12,8 @@ import type { SeoBrief } from '@/lib/seo/agent/types'
 import type { SeoConfig } from '@/lib/seo/agent/settings-core'
 
 const DAY = 86_400_000
+/** Blog articles the SEO backlog puts on one day: two, so the services with no article yet are covered in weeks, not months. */
+export const WEB_ARTICLES_PER_DAY = 2
 
 /** The marketing agent that writes the blog: active, strategy approved, web channel on. */
 export async function webMarketingAgent() {
@@ -41,9 +43,10 @@ export async function sendBriefToMarketing(opp: { id: string; marketingIdeaId: s
   const agent = await webMarketingAgent()
   if (!agent) return { ok: false, reason: 'No hay un agente de marketing activo con el canal web encendido' }
   const taken = await prisma.marketingIdea.findMany({ where: { agentId: agent.id, channels: { has: 'WEB' }, status: { in: ['proposed', 'accepted', 'drafted'] }, targetDate: { gte: new Date(now.getTime() - DAY) } }, select: { targetDate: true } })
-  const busy = new Set(taken.map((t) => new Date(t.targetDate.getTime() - 5 * 3600_000).toISOString().slice(0, 10)))
+  const perDay = new Map<string, number>()
+  for (const t of taken) { const k = new Date(t.targetDate.getTime() - 5 * 3600_000).toISOString().slice(0, 10); perDay.set(k, (perDay.get(k) ?? 0) + 1) }
   let day = new Date(now.getTime() - 5 * 3600_000 + DAY)
-  for (let i = 0; i < 60 && busy.has(day.toISOString().slice(0, 10)); i++) day = new Date(day.getTime() + DAY)
+  for (let i = 0; i < 60 && (perDay.get(day.toISOString().slice(0, 10)) ?? 0) >= WEB_ARTICLES_PER_DAY; i++) day = new Date(day.getTime() + DAY)
   const key = day.toISOString().slice(0, 10)
   const service = opp.serviceSlug ? (await prisma.service.findUnique({ where: { slug: opp.serviceSlug }, select: { name: true } }))?.name ?? null : null
   // The same keyword and topic also go to the networks the agent publishes on (a link post and a feed post that point to the article)
