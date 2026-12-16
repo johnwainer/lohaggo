@@ -8,6 +8,7 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { createLogger } from '@/lib/logger'
+import { cloudinaryService } from '@/lib/cloudinary'
 import { brandedUrl, type Orientation } from '@/lib/marketing/images-core'
 import { LIBRARY_SOURCE_PREFIX, videoPosterUrl } from '@/lib/marketing/media'
 import { saveVariants } from '@/lib/marketing/service'
@@ -100,7 +101,9 @@ export async function loadLibrary(workspaceId: string, opts: { results?: boolean
       result: r ? { reach: r.reach, webViews: r.webViews, engagementRate: r.engagementRate } : null,
     }
   })
-  const assets = buildLibrary({ media, candidates, posts, archived: archivedKeys(marks) })
+  const cloud = cloudinaryService.cloudName()
+  const alive = (a: { url: string }) => !/^https:\/\/res\.cloudinary\.com\//.test(a.url) || !cloud || a.url.startsWith(`https://res.cloudinary.com/${cloud}/`)
+  const assets = buildLibrary({ media, candidates, posts, archived: archivedKeys(marks) }).filter(alive)
   return { assets, facets: libraryFacets(assets) }
 }
 
