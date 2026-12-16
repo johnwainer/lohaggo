@@ -3,15 +3,23 @@ import { auditAdminAction } from '@/lib/admin-utils'
 import { marketingAuth } from '@/lib/marketing/permissions'
 import { maskKey } from '@/lib/ai/settings'
 import { IMAGE_PROVIDERS, PROVIDER_IDS, type ImageProvider } from '@/lib/marketing/images-core'
+import { listImageModels } from '@/lib/marketing/image-models'
 import { ImageError, getImageSettings, providerReady, saveImageSettings, searchPexels } from '@/lib/marketing/images'
 
 export const dynamic = 'force-dynamic'
 
 /** Image sources of the platform. Keys and provider: superadmin only; everyone else sees what is available. */
-export async function GET() {
+export async function GET(request: NextRequest) {
   const auth = await marketingAuth()
   if (!auth.ok) return auth.response
   const s = await getImageSettings(true)
+  const modelsOf = request.nextUrl.searchParams.get('models')
+  if (modelsOf) {
+    if (!auth.access.isSuperAdmin) return NextResponse.json({ error: 'Solo el administrador de la plataforma' }, { status: 403 })
+    if (!PROVIDER_IDS.includes(modelsOf as ImageProvider)) return NextResponse.json({ error: 'Proveedor inválido' }, { status: 400 })
+    const p = modelsOf as ImageProvider
+    return NextResponse.json(await listImageModels(p, p === 'none' || p === 'cloudflare' ? null : s.keys[p] ?? null))
+  }
   const ready = providerReady(s)
   const summary = {
     pexels: Boolean(s.keys.pexels),

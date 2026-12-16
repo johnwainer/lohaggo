@@ -33,6 +33,7 @@ export default function BrandTab({ workspaces }: { workspaces: Array<{ id: strin
   const [canEditKit, setCanEditKit] = useState(false)
   const [img, setImg] = useState<{ canEdit: boolean; settings?: Settings; providers?: Provider[]; summary: { pexels: boolean; providerReady: boolean; providerReason: string | null; providerLabel: string } } | null>(null)
   const [draft, setDraft] = useState<{ keys: Record<string, string>; provider?: string; models: Record<string, string>; cloudflareAccountId?: string; costPerImageUsd?: string }>({ keys: {}, models: {} })
+  const [modelList, setModelList] = useState<Record<string, { models: Array<{ id: string; label: string }>; warning?: string }>>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -47,6 +48,12 @@ export default function BrandTab({ workspaces }: { workspaces: Array<{ id: strin
     setCanEditKit(k.canEdit)
     setImg(s)
     setDraft({ keys: {}, models: {} })
+    if (s.canEdit && s.providers) {
+      for (const p of s.providers.filter((x) => x.id !== 'none')) {
+        api<{ models: Array<{ id: string; label: string }>; warning?: string }>(`/api/admin/marketing/image-settings?models=${p.id}`)
+          .then((r) => setModelList((m) => ({ ...m, [p.id]: r }))).catch(() => setModelList((m) => ({ ...m, [p.id]: { models: [], warning: 'No se pudo consultar la lista de modelos' } })))
+      }
+    }
   }, [wsId])
   useEffect(() => { load().catch((e) => setMsg({ ok: false, text: e.message })) }, [load])
 
@@ -179,8 +186,17 @@ export default function BrandTab({ workspaces }: { workspaces: Array<{ id: strin
                   <input type="password" autoComplete="off" className={input} value={draft.keys[pInfo.id] || ''} onChange={(e) => setDraft((d) => ({ ...d, keys: { ...d.keys, [pInfo.id]: e.target.value } }))} placeholder={pInfo.keyHint} />
                 </label>
                 <label className="block space-y-1"><span className="text-xs font-medium text-gray-700">Modelo</span>
-                  <input className={input} value={draft.models[pInfo.id] ?? img.settings?.models[pInfo.id] ?? pInfo.defaultModel} onChange={(e) => setDraft((d) => ({ ...d, models: { ...d.models, [pInfo.id]: e.target.value } }))} />
-                  <span className="block text-[11px] text-gray-500">Por defecto {pInfo.defaultModel}. Cámbialo si el proveedor publica uno nuevo.</span>
+                  {(() => {
+                    const current = draft.models[pInfo.id] ?? img.settings?.models[pInfo.id] ?? pInfo.defaultModel
+                    const found = modelList[pInfo.id]?.models ?? []
+                    const options = found.some((m) => m.id === current) ? found : [{ id: current, label: `${current} (actual)` }, ...found]
+                    return (
+                      <select className={input} value={current} onChange={(e) => setDraft((d) => ({ ...d, models: { ...d.models, [pInfo.id]: e.target.value } }))}>
+                        {options.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                      </select>
+                    )
+                  })()}
+                  <span className="block text-[11px] text-gray-500">{modelList[pInfo.id]?.warning ?? (modelList[pInfo.id] ? 'Modelos que esta clave puede usar.' : 'Buscando modelos disponibles…')}</span>
                 </label>
                 {pInfo.needsAccount && (
                   <label className="block space-y-1"><span className="text-xs font-medium text-gray-700">Account ID de Cloudflare</span>
