@@ -4,7 +4,7 @@ import { marketingAuth } from '@/lib/marketing/permissions'
 import { maskKey } from '@/lib/ai/settings'
 import { IMAGE_PROVIDERS, PROVIDER_IDS, type ImageProvider } from '@/lib/marketing/images-core'
 import { listImageModels } from '@/lib/marketing/image-models'
-import { ImageError, getImageSettings, providerReady, saveImageSettings, searchPexels } from '@/lib/marketing/images'
+import { ImageError, testImageModel, getImageSettings, providerReady, saveImageSettings, searchPexels } from '@/lib/marketing/images'
 
 export const dynamic = 'force-dynamic'
 
@@ -56,6 +56,17 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ ok: true, total: r.total })
     } catch (err) {
       return NextResponse.json({ ok: false, error: err instanceof ImageError ? err.message : 'No se pudo consultar Pexels' })
+    }
+  }
+  if (b.action === 'test_model') {
+    const provider = b.provider
+    const model = typeof b.model === 'string' ? b.model.trim() : ''
+    if (!['gemini', 'openai', 'cloudflare'].includes(provider) || !/^[\w@./:-]{1,120}$/.test(model)) return NextResponse.json({ error: 'Proveedor o modelo inválido' }, { status: 400 })
+    try {
+      const r = await testImageModel(provider, model)
+      return NextResponse.json({ ok: true, ms: r.ms, image: r.dataUri.startsWith('data:image/') ? r.dataUri : null })
+    } catch (err) {
+      return NextResponse.json({ ok: false, error: err instanceof ImageError ? err.message : 'No se pudo generar la imagen de prueba' })
     }
   }
   const keys: Record<string, string | null> = {}

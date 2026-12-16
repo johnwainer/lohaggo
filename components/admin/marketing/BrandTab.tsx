@@ -34,6 +34,7 @@ export default function BrandTab({ workspaces }: { workspaces: Array<{ id: strin
   const [img, setImg] = useState<{ canEdit: boolean; settings?: Settings; providers?: Provider[]; summary: { pexels: boolean; providerReady: boolean; providerReason: string | null; providerLabel: string } } | null>(null)
   const [draft, setDraft] = useState<{ keys: Record<string, string>; provider?: string; models: Record<string, string>; cloudflareAccountId?: string; costPerImageUsd?: string }>({ keys: {}, models: {} })
   const [modelList, setModelList] = useState<Record<string, { models: Array<{ id: string; label: string }>; warning?: string }>>({})
+  const [modelTest, setModelTest] = useState<{ provider: string; ok: boolean; ms: number; error?: string; image?: string | null } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -56,6 +57,15 @@ export default function BrandTab({ workspaces }: { workspaces: Array<{ id: strin
     }
   }, [wsId])
   useEffect(() => { load().catch((e) => setMsg({ ok: false, text: e.message })) }, [load])
+
+  async function testModel(provider: string, model: string) {
+    setBusy('test-model'); setModelTest(null)
+    try {
+      const r = await api<{ ok: boolean; ms?: number; error?: string; image?: string | null }>('/api/admin/marketing/image-settings', { method: 'PUT', json: { action: 'test_model', provider, model } })
+      setModelTest({ provider, ok: r.ok, ms: r.ms ?? 0, error: r.error, image: r.image })
+    } catch (err) { setModelTest({ provider, ok: false, ms: 0, error: err instanceof Error ? err.message : 'Error' }) }
+    finally { setBusy(null) }
+  }
 
   async function saveKit(patch: Partial<Kit> & { removeLogo?: boolean }) {
     setKit((k) => ({ ...k, ...patch }))
@@ -196,6 +206,13 @@ export default function BrandTab({ workspaces }: { workspaces: Array<{ id: strin
                       </select>
                     )
                   })()}
+                  <button type="button" disabled={busy === 'test-model'} onClick={() => testModel(pInfo.id, draft.models[pInfo.id] ?? img.settings?.models[pInfo.id] ?? pInfo.defaultModel)} className="mt-1 rounded-full border border-gray-300 px-3 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">{busy === 'test-model' ? 'Generando…' : 'Probar modelo (genera 1 imagen)'}</button>
+                  {modelTest?.provider === pInfo.id && (
+                    <span className={`block text-[11px] ${modelTest.ok ? 'text-emerald-700' : 'text-red-600'}`}>
+                      {modelTest.ok ? `Funciona (${(modelTest.ms / 1000).toFixed(1)} s)` : modelTest.error}
+                      {modelTest.image && <img src={modelTest.image} alt="Imagen de prueba" className="mt-1 h-28 w-28 rounded-xl object-cover" />}
+                    </span>
+                  )}
                   <span className="block text-[11px] text-gray-500">{modelList[pInfo.id]?.warning ?? (modelList[pInfo.id] ? 'Modelos que esta clave puede usar.' : 'Buscando modelos disponibles…')}</span>
                 </label>
                 {pInfo.needsAccount && (

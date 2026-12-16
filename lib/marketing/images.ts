@@ -225,6 +225,17 @@ async function generateWith(s: ImageSettings, provider: GenProvider, key: string
   return { model, images }
 }
 
+/** «Probar modelo»: one small image with the saved key and the chosen model; nothing is stored. */
+export async function testImageModel(provider: GenProvider, model: string) {
+  const s = await getImageSettings(true)
+  const key = keyFor(s, provider)
+  if (!key) throw new ImageError('Guarda primero la clave de este proveedor')
+  if (provider === 'cloudflare' && !s.cloudflareAccountId) throw new ImageError('Falta el Account ID de Cloudflare')
+  const started = Date.now()
+  const { images } = await generateWith({ ...s, models: { ...s.models, [provider]: model } }, provider, key, 'Una llave inglesa sobre una mesa de madera, foto realista, luz natural', { orientation: 'square', n: 1 }, null)
+  return { ms: Date.now() - started, dataUri: images[0].dataUri }
+}
+
 /**
  * Generates `n` images with the configured provider (and, if it fails — no credit, bad key, outage —
  * with every other provider that has a key, before giving up), stores them in the post's Cloudinary folder
