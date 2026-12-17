@@ -1,7 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { createLogger } from '@/lib/logger'
 import { generateImages, getImageSettings, importImage, providerReady, searchPexels } from '@/lib/marketing/images'
-import { servicePrompt } from '@/lib/marketing/images-core'
 import { liveMediaUrl } from '@/lib/marketing/media'
 
 const logger = createLogger('marketing-web-covers')
@@ -32,7 +31,7 @@ export async function renewArticleCover(row: Awaited<ReturnType<typeof articlesW
   const s = await getImageSettings()
   if (providerReady(s).ready) {
     try {
-      const [img] = await generateImages({ workspaceId: post.workspaceId, postId: post.id, prompt: servicePrompt(post.title), orientation: 'landscape', n: 1, service: null })
+      const [img] = await generateImages({ workspaceId: post.workspaceId, postId: post.id, prompt: `Foto realista y luminosa, horizontal, para un artículo de blog titulado «${post.title}». Escena cotidiana de un hogar en Medellín (Colombia), sin texto ni logotipos y sin rostros reconocibles.`, orientation: 'landscape', n: 1, service: null })
       if (img) media = await importImage({ workspaceId: post.workspaceId, postId: post.id, brand: true, candidate: { source: 'ai', url: img.fullUrl, publicId: img.publicId, width: img.width, height: img.height, bytes: img.bytes, alt, credit: img.credit } })
     } catch (err) {
       logger.warn('AI cover failed, using Pexels', { postId: post.id, err: err instanceof Error ? err.message : err })
