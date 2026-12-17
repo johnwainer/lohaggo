@@ -511,9 +511,13 @@ export async function pollPendingFolders() {
         const { participants, messages } = await fetchThreadMessages(app, creds.pageAccessToken, thread.id)
         const ownIds = new Set([pageId, conn.externalId])
         const contact = participants.find((p) => !ownIds.has(p.id))
+        const known = new Set(
+          (await prisma.conversationMessage.findMany({ where: { providerMessageId: { in: messages.map((m) => m.id) } }, select: { providerMessageId: true } }))
+            .map((r) => r.providerMessageId),
+        )
         for (const m of [...messages].reverse()) {
           const fromId = m.from?.id
-          if (!fromId || ownIds.has(fromId)) continue
+          if (!fromId || ownIds.has(fromId) || known.has(m.id)) continue
           const attachment = m.attachments?.data?.[0]
           const mediaUrl = attachment?.image_data?.url || attachment?.video_data?.url || attachment?.file_url || null
           const body = m.message || (attachment ? '📎 Adjunto' : '[mensaje]')
