@@ -5,6 +5,7 @@
  * hours, never after a STOP. The agent writes it (kind «reengagement», aux budget); without a model, a
  * plain text says what is missing.
  */
+import { workspaceTimezone } from '@/lib/workspace-timezone'
 import type { AiAgent, Conversation } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { createLogger } from '@/lib/logger'
@@ -32,7 +33,7 @@ async function nudgeText(conv: Conversation, agent: AiAgent, progress: FunnelPro
   if (!hasTextProvider(settings) || !(await auxBudgetAvailable())) return fallback
   try {
     const { AgentRuntimeService } = await import('@/lib/ai/runtime')
-    const ws = await prisma.workspace.findUnique({ where: { id: conv.workspaceId }, select: { timezone: true } })
+    const ws = await workspaceTimezone(conv.workspaceId)
     const tz = ws?.timezone || 'America/Bogota'
     const memory = await AgentRuntimeService.memory(conv, agent)
     const knowledge = await retrieve({ workspaceId: conv.workspaceId, agentId: agent.id, query: memory.history.map((h) => h.content).join('\n').slice(-1500) })

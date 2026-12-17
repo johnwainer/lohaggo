@@ -1,3 +1,4 @@
+import { workspaceTimezone } from '@/lib/workspace-timezone'
 import type Anthropic from '@anthropic-ai/sdk'
 import type { AiAgent, Conversation } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
@@ -111,7 +112,7 @@ const VISION_KINDS = new Set<AiCallKind>(['agent_reply', 'copilot_suggestion', '
 const emptyUsage = (): UsageTokens => ({ inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 })
 
 async function accountTimezone(workspaceId: string) {
-  const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { timezone: true } })
+  const ws = await workspaceTimezone(workspaceId)
   return ws?.timezone || DEFAULT_TZ
 }
 

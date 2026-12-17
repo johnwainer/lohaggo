@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { createLogger } from '@/lib/logger'
 import { validateMercadoPagoAccessToken } from '@/lib/mercadopago'
 import { auditAdminAction, requireAdmin } from '@/lib/admin-utils'
+import { clearTtlCache } from '@/lib/ttl-cache'
 
 const logger = createLogger('admin-payment-config')
 const SUPERADMIN_ONLY = 'Solo un superadmin puede cambiar esto'
@@ -149,6 +150,7 @@ export async function PUT(request: NextRequest) {
       })
     }
 
+    clearTtlCache('payment')
     const changed = Object.entries({
       testAccessToken, testPublicKey, testClientId, testClientSecret,
       productionAccessToken, productionPublicKey, productionClientId, productionClientSecret,

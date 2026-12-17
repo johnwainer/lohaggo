@@ -8,6 +8,7 @@ import PublicLayout from '@/components/PublicLayout'
 import TestModeBanner from '@/components/TestModeBanner'
 import MetaPixel from '@/components/analytics/MetaPixel'
 import { metaPixelIdForPage } from '@/lib/analytics/conversions'
+import { ttlCached } from '@/lib/ttl-cache'
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics'
 import MicrosoftClarity from '@/components/analytics/MicrosoftClarity'
 import ChunkErrorHandler from '@/components/ChunkErrorHandler'
@@ -141,8 +142,8 @@ export default async function RootLayout({
 }) {
   let isTestMode = true
   try {
-    const config = await prisma.paymentConfig.findFirst()
-    isTestMode = !config || config.environment === 'TEST'
+    const env = await ttlCached('payment-env', 60_000, async () => (await prisma.paymentConfig.findFirst({ select: { environment: true } }))?.environment ?? null)
+    isTestMode = !env || env === 'TEST'
   } catch { /* default to true if DB unreachable */ }
   const footerServices = await getTopServicesSafe(6)
   const metaPixelId = await metaPixelIdForPage()

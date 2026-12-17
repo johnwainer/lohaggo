@@ -1,3 +1,4 @@
+import { workspaceTimezone } from '@/lib/workspace-timezone'
 import type { AiAgent, Conversation } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { createLogger } from '@/lib/logger'
@@ -156,7 +157,7 @@ async function inboundTurn(conversationId: string, messageId: string, opts: { de
     return handleCommentInbound(conversation, agent, message)
   }
 
-  const ws = await prisma.workspace.findUnique({ where: { id: conversation.workspaceId }, select: { timezone: true } })
+  const ws = await workspaceTimezone(conversation.workspaceId)
   const accountTz = ws?.timezone || 'America/Bogota'
   const pre = AgentRuntimeService.preHandoff(agent, { text: message.body, turns: conversation.aiTurns, now: new Date(), accountTz })
 
@@ -298,7 +299,7 @@ export async function answerAfterHours(limit = 20) {
     if (!mark?.messageId) continue
     const agent = await prisma.aiAgent.findUnique({ where: { id: c.aiAgentId! } })
     if (!agent || agent.status !== 'active') continue
-    const ws = await prisma.workspace.findUnique({ where: { id: c.workspaceId }, select: { timezone: true } })
+    const ws = await workspaceTimezone(c.workspaceId)
     if (!isWithinHours(agent, new Date(), ws?.timezone || 'America/Bogota')) continue
     await removeCustomField(c.id, AFTER_HOURS_KEY)
     const latest = await prisma.conversationMessage.findFirst({ where: { conversationId: c.id, direction: 'INBOUND' }, orderBy: { sentAt: 'desc' }, select: { id: true } })
@@ -418,7 +419,7 @@ export async function runReengagement(limit = 30) {
       if (!last || last.direction !== 'OUTBOUND' || last.senderType !== 'AI') continue
       if (!lastInbound || now.getTime() - lastInbound.sentAt.getTime() > DAY_MS - 30 * 60_000) continue
       if (isStopText(lastInbound.body) || (await isOptedOut(conv))) continue
-      const ws = await prisma.workspace.findUnique({ where: { id: conv.workspaceId }, select: { timezone: true } })
+      const ws = await workspaceTimezone(conv.workspaceId)
       const tz = ws?.timezone || 'America/Bogota'
       if (!isWithinHours(agent, now, tz)) continue
       const pending = await pendingProposalsOf(conv.userId, now)

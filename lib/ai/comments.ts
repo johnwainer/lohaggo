@@ -1,3 +1,4 @@
+import { workspaceTimezone } from '@/lib/workspace-timezone'
 import type { AiAgent, Conversation, ConversationMessage } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { createLogger } from '@/lib/logger'
@@ -112,7 +113,7 @@ export async function handleCommentInbound(conversation: Conversation, agent: Ai
     return { skipped: `comment_${pre.reason}` }
   }
 
-  const ws = await prisma.workspace.findUnique({ where: { id: conversation.workspaceId }, select: { timezone: true } })
+  const ws = await workspaceTimezone(conversation.workspaceId)
   if (!isWithinHours(agent, new Date(), ws?.timezone || 'America/Bogota')) {
     // A public "we're closed" notice under a post helps nobody: hand off or wait for a person
     if (agent.outsideHours === 'handoff') {

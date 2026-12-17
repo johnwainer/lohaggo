@@ -1,3 +1,4 @@
+import { workspaceTimezone } from '@/lib/workspace-timezone'
 import type { AiAgent, Conversation } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { createLogger } from '@/lib/logger'
@@ -26,7 +27,7 @@ export async function copilotAgentForConversation(conversation: Pick<Conversatio
 }
 
 async function accountTz(workspaceId: string) {
-  const ws = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { timezone: true } })
+  const ws = await workspaceTimezone(workspaceId)
   return ws?.timezone || DEFAULT_TZ
 }
 

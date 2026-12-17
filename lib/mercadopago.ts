@@ -1,5 +1,6 @@
 import { MercadoPagoConfig } from 'mercadopago'
 import { prisma } from './prisma'
+import { ttlCached } from './ttl-cache'
 
 let cachedConfig: { client: MercadoPagoConfig; publicKey: string } | null = null
 let lastFetch = 0
@@ -15,7 +16,7 @@ export type MercadoPagoRuntimeConfig = {
 export async function getMercadoPagoRuntimeConfig(
   preferredEnvironment?: 'TEST' | 'PRODUCTION'
 ): Promise<MercadoPagoRuntimeConfig> {
-  const config = await prisma.paymentConfig.findFirst()
+  const config = await ttlCached('payment-config', 30_000, () => prisma.paymentConfig.findFirst())
 
   const selectedEnvironment = preferredEnvironment || config?.environment || 'TEST'
   const isProduction = selectedEnvironment === 'PRODUCTION'
