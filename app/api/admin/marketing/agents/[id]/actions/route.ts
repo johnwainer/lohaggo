@@ -17,6 +17,7 @@ const PERMISSION: Record<string, MarketingPermission> = {
   approve_strategy: 'marketing.publish',
   plan: 'marketing.edit',
   ideas: 'marketing.edit',
+  add_idea: 'marketing.edit',
   draft: 'marketing.edit',
   redraft: 'marketing.edit',
   apply_editor: 'marketing.edit',
@@ -76,6 +77,24 @@ export async function POST(request: NextRequest, context: Ctx) {
         if (!ids.length || !decision) throw new AgentError('Elige ideas y una decisión')
         const n = await decideIdeas(agent, ids, decision, auth.admin.id, text(body.reason, 500) || null)
         message = `${n} ${n === 1 ? 'idea' : 'ideas'} ${decision === 'accept' ? 'aceptada(s)' : 'rechazada(s)'}`
+        break
+      }
+      case 'add_idea': {
+        const channels = (Array.isArray(body.channels) ? body.channels : []).filter((c: unknown): c is 'INSTAGRAM' | 'FACEBOOK' | 'WEB' => c === 'INSTAGRAM' || c === 'FACEBOOK' || c === 'WEB')
+        const date = typeof body.targetDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.targetDate) ? body.targetDate : null
+        const angle = text(body.angle, 200)
+        if (!channels.length || !date || !angle) throw new AgentError('Una idea necesita canales, fecha (AAAA-MM-DD) y enfoque')
+        const formats: Record<string, string> = {}
+        for (const c of channels) { const f = text(body.formats?.[c], 40); if (f) formats[c] = f }
+        const idea = await prisma.marketingIdea.create({
+          data: {
+            agentId: agent.id, pillar: text(body.pillar, 120) || 'General', service: text(body.service, 120) || null, angle,
+            hypothesis: text(body.hypothesis, 300) || null, channels, formats, targetDate: new Date(`${date}T12:00:00-05:00`),
+            rationale: text(body.rationale, 600) || 'Idea creada a mano', status: 'accepted', score: 0.95, explore: false, decidedById: auth.admin.id, decidedAt: new Date(),
+          },
+          select: { id: true },
+        })
+        message = `Idea agregada (${idea.id}): se redactará cuando se acerque su fecha`
         break
       }
       case 'draft': {
