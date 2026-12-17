@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { BLOG_PAGE_SIZE, listArticles } from '@/lib/marketing/blog'
 import { makeExcerpt, readingMinutes, SITE_URL } from '@/lib/marketing/seo'
-import { ogImageUrl } from '@/lib/marketing/media'
+import { liveMediaUrl, ogImageUrl } from '@/lib/marketing/media'
 import { RemoteImage } from '@/components/ui/RemoteImage'
 
 export const revalidate = 300
@@ -66,7 +66,7 @@ export default async function BlogPage({ searchParams }: Props) {
         ) : (
           <div className={`${data.categories.length > 0 ? 'mt-5' : ''} grid gap-5 sm:grid-cols-2 lg:grid-cols-3`}>
             {data.items.map((a, index) => {
-              const image = a.coverUrl || a.post.media[0]?.url || null
+              const image = liveMediaUrl(a.coverUrl || a.post.media[0]?.url || null)
               return (
                 <Link key={a.slug} href={`/blog/${a.slug}`} className="group overflow-hidden rounded-3xl bg-white shadow-sm transition hover:shadow-md">
                   <div className="relative aspect-[1.91/1] bg-gray-100 overflow-hidden">

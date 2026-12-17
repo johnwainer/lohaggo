@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { findRedirect, getArticle, relatedArticles } from '@/lib/marketing/blog'
 import { articleJsonLd, articleUrl, extractFaq, faqPageJsonLd, jsonLdScript, makeExcerpt, readingMinutes, renderMarkdown, SITE_URL } from '@/lib/marketing/seo'
-import { deliveryUrl, ogImageUrl } from '@/lib/marketing/media'
+import { deliveryUrl, liveMediaUrl, ogImageUrl } from '@/lib/marketing/media'
 import ViewBeacon from '@/components/blog/ViewBeacon'
 import { WhatsAppButton } from '@/components/WhatsAppButton'
 import { RemoteImage } from '@/components/ui/RemoteImage'
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!a) return { title: 'Artículo no encontrado', robots: { index: false } }
   const title = a.seoTitle || a.post.title
   const description = a.seoDescription || a.excerpt || makeExcerpt(a.body, 158)
-  const image = ogImageUrl(a.coverUrl || a.post.media[0]?.url || null) || `${SITE_URL}/og-default.png`
+  const image = ogImageUrl(liveMediaUrl(a.coverUrl || a.post.media[0]?.url || null)) || `${SITE_URL}/og-default.png`
   const url = a.canonicalUrl || articleUrl(slug)
   return {
     title,
@@ -73,7 +73,7 @@ export default async function ArticlePage({ params }: Props) {
     if (r) permanentRedirect(r.toPath)
     notFound()
   }
-  const cover = a.coverUrl || a.post.media[0]?.url || null
+  const cover = liveMediaUrl(a.coverUrl || a.post.media[0]?.url || null)
   const description = a.seoDescription || a.excerpt || makeExcerpt(a.body, 158)
   const [related, service, allServices, prices] = await Promise.all([relatedArticles(a.id, a.category, a.tags), serviceForPost(a.tags, a.post.title), getTopServicesSafe(200), getPricesSafe()])
   const linkedBody = autoLinkMarkdown(a.body, buildRules({
@@ -156,7 +156,7 @@ export default async function ArticlePage({ params }: Props) {
           <h2 className="text-xl font-bold text-gray-900">También te puede servir</h2>
           <div className="mt-4 grid gap-5 sm:grid-cols-3">
             {related.map((r) => {
-              const img = r.coverUrl || r.post.media[0]?.url
+              const img = liveMediaUrl(r.coverUrl || r.post.media[0]?.url)
               return (
                 <Link key={r.slug} href={`/blog/${r.slug}`} className="group overflow-hidden rounded-3xl bg-gray-50 transition hover:shadow-md">
                   <div className="relative aspect-[1.91/1] overflow-hidden bg-gray-100">{img && <RemoteImage src={ogImageUrl(img) || img} alt="" fill sizes="(min-width: 640px) 33vw, 100vw" className="object-cover" />}</div>

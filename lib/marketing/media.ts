@@ -7,6 +7,14 @@ import { LIMITS, type MarketingChannel, type MediaInfo } from '@/lib/marketing/c
 
 const CLOUDINARY_UPLOAD = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/(image|video)\/upload\/)(.+)$/
 
+/** A Cloudinary file of another cloud than the configured one (the old account was deleted) cannot be served: treat it as no image. */
+export function liveMediaUrl(url: string | null | undefined) {
+  if (!url) return null
+  const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
+  const m = url.match(/^https:\/\/res\.cloudinary\.com\/([^/]+)\//)
+  return m && cloud && m[1] !== cloud ? null : url
+}
+
 export function isCloudinaryUrl(url: string) {
   return CLOUDINARY_UPLOAD.test(url)
 }
