@@ -84,8 +84,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { service, zone } = data
   // People search «plomero en El Poblado»: the trade person leads the title when there is one
   const trade = tradeTitle(slug)
-  const title = `${trade ?? service.name} en ${zone.name}, Medellín`
-  const description = `${trade ? `${trade} en ${zone.name}: pide ${service.name.toLowerCase()}` : `Pide ${service.name.toLowerCase()} en ${zone.name}`} con LoHaggo: recibe propuestas de socios verificados y elige. Desde ${pesos(service.basePrice)} COP.`
+  const price = pesos(service.basePrice)
+  const title = `${trade ?? service.name} en ${zone.name} · desde ${price}`
+  const verified = data.medellinPartners > 0 ? `${data.medellinPartners} profesionales verificados` : 'profesionales verificados'
+  const description = `${trade ? `${trade} en ${zone.name}` : `${service.name} en ${zone.name}`}: describe lo que necesitas y recibe propuestas de ${verified}. Compara precios y calificaciones, y paga solo al terminar. Desde ${price} COP.`
   const url = `${SITE_URL}${serviceZonePath(slug, zona)}`
   return {
     title,
