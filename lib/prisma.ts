@@ -1,10 +1,12 @@
 import { PrismaClient } from '@prisma/client'
 import { stripTracking, wantsTracking } from '@/lib/prisma-tracking'
+import { withPoolerParams } from '@/lib/prisma-url'
 
-const databaseUrl =
+const databaseUrl = withPoolerParams(
   process.env.DATABASE_URL ||
   process.env.POSTGRES_PRISMA_URL ||
-  process.env.POSTGRES_URL_NON_POOLING
+  process.env.POSTGRES_URL_NON_POOLING,
+)
 
 if (!databaseUrl && process.env.NODE_ENV === 'production') {
   throw new Error('DATABASE_URL is not defined in production')

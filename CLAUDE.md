@@ -96,6 +96,12 @@
 - ✅ PageSpeed con la cuenta de servicio solo acepta el permiso `openid`; la búsqueda web de Anthropic no acepta `country: 'CO'`. Las mediciones de laboratorio varían entre corridas (una misma página salta de 1 s a 7 s de LCP): comparar promedios, no una corrida.
 - ✅ Un `PATCH` parcial de `config.channels` al agente de marketing borra cuentas y formatos de los canales omitidos: mandar siempre los tres canales completos.
 
+#### Reglas duras aprendidas (revisión de seguridad de la DB del 2026-12-17)
+- ❌ **NUNCA** dejar una tabla nueva de `public` sin RLS: 131 de 132 estaban abiertas y el rol `anon` (clave pública del navegador) podía leer y borrar todo por la API de Supabase.
+- ✅ Todo `migrations/*.sql` que cree una tabla termina con `ALTER TABLE "X" ENABLE ROW LEVEL SECURITY;` y sin políticas: la app entra como `postgres` (Prisma) o con la service-role en el servidor, y ambos se saltan RLS. Si algún día el navegador necesita leer una tabla, se le da una política mínima aparte, nunca RLS apagado.
+- ✅ El navegador solo usa canales Realtime de tipo *broadcast* (`app/admin/inbox/page.tsx`): ninguna tabla se lee con la clave anon.
+- ✅ `lib/prisma-url.ts` agrega `pgbouncer=true` si `DATABASE_URL` usa el pooler en el puerto 6543; las migraciones usan `POSTGRES_URL_NON_POOLING` (5432).
+
 ### 4. Dirección de diseño y producto
 
 **Look & feel: estilo Rappi.** Decidido tras research de competidores directos (TaskRabbit, Thumbtack, Angi, IguanaFix, Habitissimo — ninguno usa mapa principal en home services).
