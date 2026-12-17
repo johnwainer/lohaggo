@@ -334,6 +334,7 @@ export async function sendShareProfileInvites(opts: { limit?: number; excludeUse
   const partners = await prisma.partnerProfile.findMany({
     where: {
       verified: true, isActive: true, isPublicProfile: true,
+      services: { some: { active: true } },
       user: { isActive: true, role: 'PARTNER', ...(opts.excludeUserIds?.length ? { id: { notIn: opts.excludeUserIds } } : {}) },
     },
     select: { id: true, userId: true, slug: true, city: true, user: { select: { name: true } } },
