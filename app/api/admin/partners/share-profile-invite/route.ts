@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auditAdminAction, requireAdmin } from '@/lib/admin-utils'
-import { sendShareProfileInvites } from '@/lib/messaging/wa-scheduled'
+import { sendShareProfileFollowups, sendShareProfileInvites } from '@/lib/messaging/wa-scheduled'
 
 export const maxDuration = 60
 
@@ -16,7 +16,8 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => ({}))
   const excludeUserIds = Array.isArray(body.excludeUserIds) ? body.excludeUserIds.filter((x: unknown): x is string => typeof x === 'string').slice(0, 500) : []
-  const result = await sendShareProfileInvites({
+  const step = body.step === 'C51' || body.step === 'C52' ? (body.step as 'C51' | 'C52') : null
+  const result = step ? await sendShareProfileFollowups({ step, limit: Number(body.limit) || undefined, excludeUserIds, dryRun: body.dryRun === true }) : await sendShareProfileInvites({
     limit: Number(body.limit) || undefined,
     excludeUserIds,
     dryRun: body.dryRun === true,

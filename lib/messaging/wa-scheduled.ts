@@ -360,6 +360,47 @@ export async function sendShareProfileInvites(opts: { limit?: number; excludeUse
 }
 
 /**
+ * Follow-ups of the share-profile invite. C51 (reminder) goes to partners who got C33 between 3 and 21 days ago, C52 (story card)
+ * to those who got C51 at least 2 days ago. Same eligibility as C33; each once a month. Call again while `done` is false.
+ */
+export async function sendShareProfileFollowups(opts: { step: 'C51' | 'C52'; limit?: number; excludeUserIds?: string[]; dryRun?: boolean; now?: Date }) {
+  const now = opts.now ?? new Date()
+  const limit = Math.min(Math.max(opts.limit ?? 60, 1), 200)
+  const prev = opts.step === 'C51' ? 'C33' : 'C51'
+  const from = new Date(now.getTime() - 21 * 24 * 3600_000)
+  const to = new Date(now.getTime() - (opts.step === 'C51' ? 3 : 2) * 24 * 3600_000)
+  const { WA_SENT_ACTION, WA_ENTITY } = await import('@/lib/messaging/wa-send')
+  const logs = await prisma.adminAuditLog.findMany({
+    where: { action: WA_SENT_ACTION, entityType: WA_ENTITY, entityId: { startsWith: `${prev}:PartnerProfile:` }, createdAt: { gte: from, lte: to } },
+    select: { entityId: true },
+  })
+  const ids = Array.from(new Set(logs.map((l) => (l.entityId ?? '').split(':')[2]).filter(Boolean)))
+  const partners = ids.length ? await prisma.partnerProfile.findMany({
+    where: {
+      id: { in: ids }, verified: true, isActive: true, isPublicProfile: true, services: { some: { active: true } },
+      user: { isActive: true, role: 'PARTNER', ...(opts.excludeUserIds?.length ? { id: { notIn: opts.excludeUserIds } } : {}) },
+    },
+    select: { id: true, userId: true, slug: true, user: { select: { name: true } } },
+    orderBy: { createdAt: 'asc' },
+  }) : []
+  if (opts.dryRun) return { eligible: partners.length, sent: 0, skipped: {} as Record<string, number>, failed: 0, done: true }
+  const started = Date.now()
+  let sent = 0
+  let failed = 0
+  const skipped: Record<string, number> = {}
+  let done = true
+  for (const p of partners) {
+    if (!p.slug) { skipped.no_slug = (skipped.no_slug ?? 0) + 1; continue }
+    if (sent >= limit || Date.now() - started > 45_000) { done = false; break }
+    const res = await sendWaToUser(p.userId, WA[opts.step]({ partnerId: p.id, name: p.user.name, slug: p.slug }), now)
+    if (res?.ok) sent++
+    else if (res && 'skipped' in res && res.skipped) skipped[res.skipped] = (skipped[res.skipped] ?? 0) + 1
+    else failed++
+  }
+  return { eligible: partners.length, sent, skipped, failed, done }
+}
+
+/**
  * Invites verified, active partners whose public profile has no «Sobre mí» to write it with the assistant (C50, marketing:
  * respects STOP and quiet hours). At most once every 45 days per partner; call again while `done` is false.
  */

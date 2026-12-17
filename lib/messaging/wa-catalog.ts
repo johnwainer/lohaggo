@@ -1952,6 +1952,36 @@ export const WA_CATALOG: WaCatalogEntry[] = [
     }
   },
   {
+    "code": "C51",
+    "name": "lh_socio_perfil_recordatorio",
+    "category": "MARKETING",
+    "body": "👋 {{1}}, hace unos días te enviamos el enlace de tu perfil en LoHaggo. Un solo mensaje a tus clientes y vecinos con ese enlace puede traerte tu próxima reserva en estas fiestas. ¿Lo compartes hoy en tus estados de WhatsApp?",
+    "variables": {
+      "1": "Carlos",
+      "2": "pro/carlos-perez-medellin?utm_source=whatsapp&utm_medium=socio&utm_campaign=recordatorio_perfil"
+    },
+    "quickReplies": [],
+    "url": {
+      "title": "Compartir mi perfil",
+      "url": "https://www.lohaggo.com/{{2}}"
+    }
+  },
+  {
+    "code": "C52",
+    "name": "lh_socio_perfil_historia",
+    "category": "MARKETING",
+    "body": "📸 {{1}}, descarga tu tarjeta de LoHaggo y súbela como historia en Instagram o Facebook. Etiquétanos @lohaggo_ y mostramos tu perfil en nuestras redes: más gente te ve, más gente te contrata.",
+    "variables": {
+      "1": "Carlos",
+      "2": "pro/carlos-perez-medellin/imagen?utm_source=whatsapp&utm_medium=socio&utm_campaign=perfil_historia"
+    },
+    "quickReplies": [],
+    "url": {
+      "title": "Descargar mi tarjeta",
+      "url": "https://www.lohaggo.com/{{2}}"
+    }
+  },
+  {
     "code": "B41",
     "name": "lh_cliente_resena_google",
     "category": "UTILITY",
