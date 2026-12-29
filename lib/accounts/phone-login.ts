@@ -159,7 +159,7 @@ export async function verifyPhoneCode(p: { phone: string; code: string; name?: s
 
   // The code is right: from here on the person holds this phone
   // Accounts stored before phones were normalized (without +57) count too
-  const found = await prisma.user.findMany({ where: { phone: { in: storedPhoneVariants(phone) } }, select: { id: true, role: true, isActive: true, email: true, phoneVerifiedAt: true, partnerProfile: { select: { verified: true, isActive: true } } }, take: 5 })
+  const found = await prisma.user.findMany({ where: { phone: { in: storedPhoneVariants(phone) } }, select: { id: true, role: true, isActive: true, email: true, phoneVerifiedAt: true, partnerProfile: { select: { verified: true, isActive: true, createdAt: true, services: { where: { active: true }, select: { id: true } } } } }, take: 5 })
   const sole = soleVerifiedPartner(found)
   const accounts = sole ? found.filter((a) => a.id === sole) : found
   const decision = phoneLoginDecision(accounts)

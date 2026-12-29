@@ -24,7 +24,7 @@ const PHONE_CHANNELS: MessagingChannel[] = ['WHATSAPP', 'SMS']
  * nobody verified can be a typo shared by two accounts, and admins are never linked to a chat.
  */
 async function userByPhone(phone: string) {
-  const users = await prisma.user.findMany({ where: { phone, isActive: true, role: { in: ['CLIENT', 'PARTNER'] } }, select: { id: true, name: true, email: true, role: true, isActive: true, partnerProfile: { select: { verified: true, isActive: true } } }, take: 5 })
+  const users = await prisma.user.findMany({ where: { phone, isActive: true, role: { in: ['CLIENT', 'PARTNER'] } }, select: { id: true, name: true, email: true, role: true, isActive: true, partnerProfile: { select: { verified: true, isActive: true, createdAt: true, services: { where: { active: true }, select: { id: true } } } } }, take: 5 })
   if (users.length === 1) return users[0]
   const sole = soleVerifiedPartner(users)
   return sole ? users.find((u) => u.id === sole) ?? null : null

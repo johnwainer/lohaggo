@@ -247,7 +247,7 @@ export async function linkByWhatsappNumber(p: { conversationId: string; actor?: 
     return { ok: true, userId: linked.id, role: linked.role, name: linked.name, already: true }
   }
 
-  const found = await prisma.user.findMany({ where: { phone: { in: storedPhoneVariants(phone) } }, select: { id: true, role: true, isActive: true, name: true, email: true, phoneVerifiedAt: true, acquisition: true, partnerProfile: { select: { verified: true, isActive: true } } }, take: 5 })
+  const found = await prisma.user.findMany({ where: { phone: { in: storedPhoneVariants(phone) } }, select: { id: true, role: true, isActive: true, name: true, email: true, phoneVerifiedAt: true, acquisition: true, partnerProfile: { select: { verified: true, isActive: true, createdAt: true, services: { where: { active: true }, select: { id: true } } } } }, take: 5 })
   const sole = soleVerifiedPartner(found)
   const accounts = sole ? found.filter((a) => a.id === sole) : found
   const decision = whatsappLinkDecision(accounts)
