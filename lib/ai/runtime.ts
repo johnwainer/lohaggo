@@ -14,7 +14,7 @@ import { recordGap, retrieve, type KnowledgeChunk, type Retrieval } from '@/lib/
 import { buildToolDefs, executeTool, toolGuidance, toolsForMode, withImplicitTools, type ToolCallRecord, type ToolMode, type ToolRunState } from '@/lib/ai/tools'
 import { auxBudgetAvailable, checkWorkspaceBudget } from '@/lib/ai/limits'
 import { CONFIRM_WINDOW_MS, isClearYes, pendingActionsText } from '@/lib/ai/actions-core'
-import { REQUEST_NOT_CREATED_NOTICE, claimsRequestCreated } from '@/lib/ai/runtime-core'
+import { PROPOSAL_NOT_SENT_NOTICE, REQUEST_NOT_CREATED_NOTICE, claimsProposalSent, claimsRequestCreated } from '@/lib/ai/runtime-core'
 import { awaitingProposal } from '@/lib/ai/actions'
 import { CLOSE_REASON_LABEL, dedupeReply, isFarewell, parseRelayNotice, relayContextText, type CloseReason } from '@/lib/ai/conversation-core'
 import { closeConversation, lastCloseSummary } from '@/lib/ai/closing'
@@ -343,6 +343,7 @@ export const AgentRuntimeService = {
     let final: Anthropic.Message | null = null
     let emptyRetried = false
     let claimRetried = false
+    let proposalClaimRetried = false
     try {
       for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
         const call = await callClaude(
@@ -377,6 +378,18 @@ export const AgentRuntimeService = {
               logger.warn('Agent claimed a request that was never created', { conversationId: opts.conversationId, agentId: agent.id })
               merged.push({ role: 'assistant', content: call.message.content })
               appendUserText(merged, REQUEST_NOT_CREATED_NOTICE)
+              continue
+            }
+          }
+          // «Tu propuesta ya está con el cliente» without a real enviar_propuesta: the partner would wait for an answer that cannot come
+          if (raw && !proposalClaimRetried && !opts.dryRun && !opts.copilot && !opts.comment && opts.conversationId && round < MAX_TOOL_ROUNDS - 1 && claimsProposalSent(raw)
+            && !result.toolsUsed.some((r) => r.name === 'enviar_propuesta' && /Propuesta enviada/i.test(r.output))) {
+            const recent = await prisma.aiAgentAction.count({ where: { conversationId: opts.conversationId, tool: 'enviar_propuesta', status: 'executed', createdAt: { gte: new Date(Date.now() - 10 * 60_000) } } }).catch(() => 1)
+            if (!recent) {
+              proposalClaimRetried = true
+              logger.warn('Agent claimed a proposal that was never sent', { conversationId: opts.conversationId, agentId: agent.id })
+              merged.push({ role: 'assistant', content: call.message.content })
+              appendUserText(merged, PROPOSAL_NOT_SENT_NOTICE)
               continue
             }
           }

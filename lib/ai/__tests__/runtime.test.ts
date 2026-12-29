@@ -346,3 +346,17 @@ describe('claimsRequestCreated', () => {
     expect(claimsRequestCreated('Necesito algunos datos más para tu solicitud. ¿Qué problema tiene?')).toBe(false)
   })
 })
+
+import { claimsProposalSent } from '@/lib/ai/runtime-core'
+
+describe('claimsProposalSent', () => {
+  it('detects a proposal presented as sent', () => {
+    expect(claimsProposalSent('¡Listo! Tu propuesta de $130.000 ya está con el cliente en la Reparación de neveras (#BMXJDH).')).toBe(true)
+    expect(claimsProposalSent('Te envié tu propuesta, el cliente ya la ve')).toBe(true)
+    expect(claimsProposalSent('Propuesta enviada (ref ab12cd).')).toBe(true)
+  })
+  it('lets a question or a price request through', () => {
+    expect(claimsProposalSent('¿Cuánto quieres proponer por la solicitud de neveras?')).toBe(false)
+    expect(claimsProposalSent('Voy a enviar una propuesta de $130.000, ¿confirmas?')).toBe(false)
+  })
+})

@@ -316,3 +316,10 @@ export function claimsRequestCreated(text: string) {
 }
 
 export const REQUEST_NOT_CREATED_NOTICE = '[Aviso interno de la plataforma, no lo escribió la persona] Acabas de decir que la solicitud quedó creada, pero NO ejecutaste crear_solicitud y no existe ninguna solicitud. No lo confirmes todavía. Llama ahora crear_solicitud con los datos del chat (primero confirmado: false y, como la persona ya dijo que sí, enseguida confirmado: true con los mismos datos); si falta un dato, pídeselo. Solo cuando la herramienta responda «Solicitud creada» díselo a la persona, con la referencia que ella te devuelva.'
+
+/** The reply says the partner's proposal reached the client («tu propuesta ya está con el cliente»): it must be backed by a real enviar_propuesta. */
+export function claimsProposalSent(text: string) {
+  return /propuesta[^\n?]{0,70}(ya est[aá] (con|en)|qued[oó]|fue enviada|enviada|lleg[oó]|recibi[oó])|(envi[eé]|mand[eé]|envi[oó]|mand[oó])[^.\n?]{0,25}tu propuesta|el cliente ya (la )?(ve|recibi[oó])/i.test(text)
+}
+
+export const PROPOSAL_NOT_SENT_NOTICE = '[Aviso interno de la plataforma, no lo escribió la persona] Acabas de decir que la propuesta quedó enviada al cliente, pero NO ejecutaste enviar_propuesta y no existe ninguna propuesta nueva. No lo confirmes todavía. Si en el chat el socio ya dio el precio y dijo que sí, llama ahora enviar_propuesta con la referencia de ver_oportunidades (primero confirmado: false y, como ya dijo que sí, enseguida confirmado: true con los mismos datos); si falta la referencia, llama ver_oportunidades; si falta el precio, pídeselo. Si la herramienta responde con un error, explícaselo tal cual (por ejemplo, el precio mínimo del servicio). Solo cuando responda «Propuesta enviada» díselo al socio, con la referencia que te devuelva. No afirmes que ya envió una propuesta antes si la herramienta no te lo dice.'
