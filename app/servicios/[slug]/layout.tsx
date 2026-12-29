@@ -106,13 +106,26 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : `${service.name} en Medellín: próximamente`
   const showCount = trust.claims.trust_real_stats && verifiedPartners >= STAT_MINIMUMS.verifiedPartners
   const intro = service.description.trim().replace(/[.\s]+$/, '')
-  const description = [
-    trade ? `Contrata un ${trade.toLowerCase()} en Medellín: ${lower} a domicilio con profesionales verificados.` : `Contrata ${lower} a domicilio en Medellín con profesionales verificados.`,
-    intro ? `${intro}.` : '',
-    showCount ? `${verifiedPartners} socios verificados disponibles.` : '',
-    `Desde ${pesosCO(fromAmount)} COP.`,
-    `${clientPayment(trust)} Pide en línea.`,
-  ].filter(Boolean).join(' ')
+  const lead = trade ? `Contrata un ${trade.toLowerCase()} en Medellín: ${lower} a domicilio con profesionales verificados.` : `Contrata ${lower} a domicilio en Medellín con profesionales verificados.`
+  const priceLine = `Desde ${pesosCO(fromAmount)} COP.`
+  const payLine = `${clientPayment(trust)} Pide en línea.`
+  const countLine = showCount ? `${verifiedPartners} socios verificados disponibles.` : ''
+  const fitDescription = (parts: string[]) => {
+    const text = parts.filter(Boolean).join(' ')
+    return text.length <= 160 ? text : null
+  }
+  const shortIntro = (max: number) => {
+    if (!intro) return ''
+    if (intro.length + 1 <= max) return `${intro}.`
+    const cut = intro.slice(0, max - 2).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/, '')
+    return cut.length >= 25 ? `${cut}…` : ''
+  }
+  const description =
+    fitDescription([lead, intro ? `${intro}.` : '', countLine, priceLine, payLine]) ??
+    fitDescription([lead, intro ? `${intro}.` : '', priceLine, payLine]) ??
+    fitDescription([lead, shortIntro(160 - lead.length - priceLine.length - payLine.length - 3), priceLine, payLine]) ??
+    fitDescription([lead, priceLine, payLine]) ??
+    `${lead} ${priceLine}`.slice(0, 160)
   const url = `${BASE_URL}/servicios/${slug}`
 
   return {
