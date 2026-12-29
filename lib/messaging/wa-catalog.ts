@@ -1984,7 +1984,7 @@ export const WA_CATALOG: WaCatalogEntry[] = [
   {
     "code": "C53",
     "name": "lh_socio_atento_solicitudes",
-    "category": "UTILITY",
+    "category": "MARKETING",
     "body": "🔔 Hola {{1}}, hoy están llegando solicitudes de clientes a tu cuenta de LoHaggo y las propuestas se las lleva quien responde primero. Cuando te llegue un aviso, toca *Proponer por aquí* o entra desde el botón para ver el detalle completo.",
     "variables": {
       "1": "Carlos",
