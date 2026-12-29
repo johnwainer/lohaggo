@@ -332,3 +332,17 @@ describe('claves de cuenta estables', () => {
     expect(accountAllowed({ autopilotAccounts: ['conn_old'] }, ['MESSENGER:218', 'conn_new'])).toBe(false)
   })
 })
+
+import { claimsRequestCreated } from '@/lib/ai/runtime-core'
+
+describe('claimsRequestCreated', () => {
+  it('detects a creation claim', () => {
+    expect(claimsRequestCreated('Listo, tu solicitud ya está con los socios 🎯 Ref: web-reparacion')).toBe(true)
+    expect(claimsRequestCreated('Los profesionales verificados recibirán tu solicitud de reparación')).toBe(true)
+    expect(claimsRequestCreated('Solicitud creada (ref ab12cd).')).toBe(true)
+  })
+  it('ignores summaries and questions', () => {
+    expect(claimsRequestCreated('Resumo tu solicitud:\n📍 Reparación de nevera\n¿Confirmas?')).toBe(false)
+    expect(claimsRequestCreated('Necesito algunos datos más para tu solicitud. ¿Qué problema tiene?')).toBe(false)
+  })
+})

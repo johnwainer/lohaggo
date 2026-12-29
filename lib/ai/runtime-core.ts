@@ -309,3 +309,10 @@ export function shouldTakeOverCore<T extends AgentLike>(
   const explicit = allowed.find((a) => accountKeys.some((k) => accountListOf(a, conv.channel).includes(k)))
   return { take: true, agent: current ?? explicit ?? allowed[0] }
 }
+
+/** The reply says a service request exists («tu solicitud ya está con los socios»): it must be backed by a real crear_solicitud. */
+export function claimsRequestCreated(text: string) {
+  return /solicitud[^.\n?]{0,50}(ya est[aá]|qued[oó]|creada|enviada|registrada)|ya est[aá] con los socios|(socios|profesionales)[^.\n?]{0,40}(recibir[aá]n|recibieron) tu solicitud/i.test(text)
+}
+
+export const REQUEST_NOT_CREATED_NOTICE = '[Aviso interno de la plataforma, no lo escribió la persona] Acabas de decir que la solicitud quedó creada, pero NO ejecutaste crear_solicitud y no existe ninguna solicitud. No lo confirmes todavía. Llama ahora crear_solicitud con los datos del chat (primero confirmado: false y, como la persona ya dijo que sí, enseguida confirmado: true con los mismos datos); si falta un dato, pídeselo. Solo cuando la herramienta responda «Solicitud creada» díselo a la persona, con la referencia que ella te devuelva.'

@@ -14,6 +14,7 @@ import { recordGap, retrieve, type KnowledgeChunk, type Retrieval } from '@/lib/
 import { buildToolDefs, executeTool, toolGuidance, toolsForMode, withImplicitTools, type ToolCallRecord, type ToolMode, type ToolRunState } from '@/lib/ai/tools'
 import { auxBudgetAvailable, checkWorkspaceBudget } from '@/lib/ai/limits'
 import { CONFIRM_WINDOW_MS, isClearYes, pendingActionsText } from '@/lib/ai/actions-core'
+import { REQUEST_NOT_CREATED_NOTICE, claimsRequestCreated } from '@/lib/ai/runtime-core'
 import { awaitingProposal } from '@/lib/ai/actions'
 import { CLOSE_REASON_LABEL, dedupeReply, isFarewell, parseRelayNotice, relayContextText, type CloseReason } from '@/lib/ai/conversation-core'
 import { closeConversation, lastCloseSummary } from '@/lib/ai/closing'
@@ -341,6 +342,7 @@ export const AgentRuntimeService = {
 
     let final: Anthropic.Message | null = null
     let emptyRetried = false
+    let claimRetried = false
     try {
       for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
         const call = await callClaude(
@@ -365,6 +367,18 @@ export const AgentRuntimeService = {
             if (call.message.content.length) merged.push({ role: 'assistant', content: call.message.content })
             appendUserText(merged, '[Aviso interno de la plataforma, no lo escribió la persona] Tu respuesta llegó vacía. Escribe ahora el mensaje para la persona.')
             continue
+          }
+          // «Tu solicitud ya está con los socios» without a real crear_solicitud: the person would wait for proposals that never come
+          if (raw && !claimRetried && !opts.dryRun && !opts.copilot && !opts.comment && opts.conversationId && round < MAX_TOOL_ROUNDS - 1 && claimsRequestCreated(raw)
+            && !result.toolsUsed.some((r) => r.name === 'crear_solicitud' && /Solicitud creada/i.test(r.output))) {
+            const recent = await prisma.aiAgentAction.count({ where: { conversationId: opts.conversationId, tool: 'crear_solicitud', status: 'executed', createdAt: { gte: new Date(Date.now() - 30 * 60_000) } } }).catch(() => 1)
+            if (!recent) {
+              claimRetried = true
+              logger.warn('Agent claimed a request that was never created', { conversationId: opts.conversationId, agentId: agent.id })
+              merged.push({ role: 'assistant', content: call.message.content })
+              appendUserText(merged, REQUEST_NOT_CREATED_NOTICE)
+              continue
+            }
           }
           break
         }
