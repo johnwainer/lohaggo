@@ -4,7 +4,7 @@ import { createLogger } from '@/lib/logger'
 import { normalizePhone, parseColombianMobile, storedPhoneVariants } from '@/lib/phone'
 import { CODE_MAX_PER_WINDOW, CODE_RESEND_GAP_MS, CODE_WINDOW_MS, paceError } from '@/lib/accounts/code-rate'
 import { overLimit } from '@/lib/rate-limit-store'
-import { linkConfirmsPhone, whatsappLinkDecision } from '@/lib/accounts/whatsapp-trust'
+import { linkConfirmsPhone, soleVerifiedPartner, whatsappLinkDecision } from '@/lib/accounts/whatsapp-trust'
 import { isPlaceholderEmail } from '@/lib/accounts/phone-login-core'
 import { toE164, updateContact } from '@/lib/inbox/contacts'
 import { sendMessageViaProvider } from '@/lib/messaging/providers'
@@ -247,7 +247,9 @@ export async function linkByWhatsappNumber(p: { conversationId: string; actor?: 
     return { ok: true, userId: linked.id, role: linked.role, name: linked.name, already: true }
   }
 
-  const accounts = await prisma.user.findMany({ where: { phone: { in: storedPhoneVariants(phone) } }, select: { id: true, role: true, isActive: true, name: true, email: true, phoneVerifiedAt: true, acquisition: true }, take: 3 })
+  const found = await prisma.user.findMany({ where: { phone: { in: storedPhoneVariants(phone) } }, select: { id: true, role: true, isActive: true, name: true, email: true, phoneVerifiedAt: true, acquisition: true, partnerProfile: { select: { verified: true, isActive: true } } }, take: 5 })
+  const sole = soleVerifiedPartner(found)
+  const accounts = sole ? found.filter((a) => a.id === sole) : found
   const decision = whatsappLinkDecision(accounts)
   if (!decision.link) return { ok: false, reason: decision.reason }
   const user = accounts.find((a) => a.id === decision.userId)!

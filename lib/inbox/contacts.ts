@@ -1,6 +1,7 @@
 import type { Contact, MessagingChannel, Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { normalizeContactAddress } from '@/lib/messaging/contact-address'
+import { soleVerifiedPartner } from '@/lib/accounts/whatsapp-trust'
 
 /**
  * A contact is one person across channels. The phone (E.164) is the base identity: WhatsApp and
@@ -23,8 +24,10 @@ const PHONE_CHANNELS: MessagingChannel[] = ['WHATSAPP', 'SMS']
  * nobody verified can be a typo shared by two accounts, and admins are never linked to a chat.
  */
 async function userByPhone(phone: string) {
-  const users = await prisma.user.findMany({ where: { phone, isActive: true, role: { in: ['CLIENT', 'PARTNER'] } }, select: { id: true, name: true, email: true }, take: 2 })
-  return users.length === 1 ? users[0] : null
+  const users = await prisma.user.findMany({ where: { phone, isActive: true, role: { in: ['CLIENT', 'PARTNER'] } }, select: { id: true, name: true, email: true, role: true, isActive: true, partnerProfile: { select: { verified: true, isActive: true } } }, take: 5 })
+  if (users.length === 1) return users[0]
+  const sole = soleVerifiedPartner(users)
+  return sole ? users.find((u) => u.id === sole) ?? null : null
 }
 
 /** Names the channels invent when they don't know the person ("Instagram · …1234", "@usuario", "+57…"). */

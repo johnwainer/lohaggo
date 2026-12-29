@@ -18,6 +18,7 @@ import { overLimit } from '@/lib/rate-limit-store'
 import { sendMessageViaProvider } from '@/lib/messaging/providers'
 import { getMessagingProviderRuntimeConfig } from '@/lib/messaging/provider-config'
 import { sendAccessLink } from '@/lib/accounts/access-link'
+import { soleVerifiedPartner } from '@/lib/accounts/whatsapp-trust'
 import {
   PHONE_CODE_MAX_ATTEMPTS, PHONE_CODE_TTL_MS, hashPhoneCode, isPlaceholderEmail, phoneLoginDecision, placeholderEmail, sameHash,
 } from '@/lib/accounts/phone-login-core'
@@ -158,7 +159,9 @@ export async function verifyPhoneCode(p: { phone: string; code: string; name?: s
 
   // The code is right: from here on the person holds this phone
   // Accounts stored before phones were normalized (without +57) count too
-  const accounts = await prisma.user.findMany({ where: { phone: { in: storedPhoneVariants(phone) } }, select: { id: true, role: true, isActive: true, email: true, phoneVerifiedAt: true }, take: 3 })
+  const found = await prisma.user.findMany({ where: { phone: { in: storedPhoneVariants(phone) } }, select: { id: true, role: true, isActive: true, email: true, phoneVerifiedAt: true, partnerProfile: { select: { verified: true, isActive: true } } }, take: 5 })
+  const sole = soleVerifiedPartner(found)
+  const accounts = sole ? found.filter((a) => a.id === sole) : found
   const decision = phoneLoginDecision(accounts)
   const name = p.name?.trim().replace(/\s+/g, ' ').slice(0, 80) ?? ''
   const email = p.email?.trim().toLowerCase() ?? ''

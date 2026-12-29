@@ -130,6 +130,8 @@ export const WA = {
   C51: (p: { partnerId: string; name: string; slug: string }) =>
     spec('C51', [['lh_socio_perfil_recordatorio', { 1: partner(p.name), 2: `pro/${p.slug}?utm_source=whatsapp&utm_medium=socio&utm_campaign=recordatorio_perfil` }]], E('PartnerProfile', p.partnerId), { marketing: true, promotional: true, dedupeKey: `C51:PartnerProfile:${p.partnerId}`, dedupeWindowMs: 30 * DAY }),
   /** Invite to post the profile card as a story and tag the account (once a month) */
+  C53: (p: { partnerId: string; name: string }) =>
+    spec('C53', [['lh_socio_atento_solicitudes', { 1: partner(p.name), 2: 'partner?tab=my-requests' }]], E('PartnerProfile', p.partnerId), { dedupeKey: `C53:PartnerProfile:${p.partnerId}`, dedupeWindowMs: 12 * 3600_000 }),
   C52: (p: { partnerId: string; name: string; slug: string }) =>
     spec('C52', [['lh_socio_perfil_historia', { 1: partner(p.name), 2: `pro/${p.slug}/imagen?utm_source=whatsapp&utm_medium=socio&utm_campaign=perfil_historia` }]], E('PartnerProfile', p.partnerId), { marketing: true, promotional: true, dedupeKey: `C52:PartnerProfile:${p.partnerId}`, dedupeWindowMs: 30 * DAY }),
   /** Partner reactivation campaign (lib/partners/reactivation.ts): one key per partner and step, so a step is never sent twice */

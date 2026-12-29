@@ -227,7 +227,7 @@ export const PLATFORM_TOOLS: Record<PlatformToolName, CatalogEntry> = {
   ver_oportunidades: {
     label: 'Ver oportunidades (socio)',
     description: 'Lista las solicitudes activas que le aplican al socio (servicio, zona, fecha, presupuesto) con su referencia, y su estado como socio.',
-    guidance: `Solo para socios. Úsala cuando pregunte qué trabajos hay o antes de enviar_propuesta. Si no está verificado, la respuesta lo dice: explícale qué le falta. ${NEEDS_LINK}`,
+    guidance: `Solo para socios. Úsala cuando pregunte qué trabajos hay, cuando toque «Proponer por aquí» o diga que no puede ver la solicitud, y siempre antes de enviar_propuesta: dale por aquí mismo lo que pide el cliente, la zona, la fecha, el presupuesto y las fotos antes de preguntarle su precio (nunca lo mandes a buscarlo en el panel). Si no está verificado, la respuesta lo dice: explícale qué le falta. ${NEEDS_LINK}`,
     writes: false, group: 'partner', platform: true,
     schema: () => ({ type: 'object', properties: {}, required: [], additionalProperties: false }),
   },
@@ -1146,7 +1146,7 @@ async function runRead(name: PlatformToolName, input: Record<string, unknown>, c
     if (!partner.verified || !partner.isActive) return `${status}\nMientras no esté verificado y activo no recibe solicitudes ni puede proponer.`
     const rows = await listOpenRequestsForPartner(actor.partnerId)
     if (!rows.length) return `${status}\nNo hay solicitudes abiertas que le apliquen ahora.`
-    return `${status}\nSolicitudes disponibles:\n${rows.slice(0, 8).map((r) => `- ref ${shortId(r.id)}: ${r.service?.name ?? 'servicio'} · ${r.isUrgent ? 'urgente' : (r.preferredDate ? formatCalendarDay(r.preferredDate) : 'sin fecha')}${r.preferredTime ? ` ${r.preferredTime}` : ''} · ${approximateAddress(r.address)}${r.budget ? ` · presupuesto ${cop(r.budget)}` : ''} · ${r._count?.proposals ?? 0} propuestas · vence ${fmtDate(r.expiresAt)}`).join('\n')}`
+    return `${status}\nSolicitudes disponibles:\n${rows.slice(0, 8).map((r) => `- ref ${shortId(r.id)}: ${r.service?.name ?? 'servicio'} · ${r.isUrgent ? 'urgente' : (r.preferredDate ? formatCalendarDay(r.preferredDate) : 'sin fecha')}${r.preferredTime ? ` ${r.preferredTime}` : ''} · ${approximateAddress(r.address)}${r.budget ? ` · presupuesto ${cop(r.budget)}` : ''} · ${r._count?.proposals ?? 0} propuestas · vence ${fmtDate(r.expiresAt)}${r.notes ? `\n  Lo que pide el cliente: ${r.notes.replace(/\s+/g, ' ').slice(0, 400)}` : ''}${r.photos?.length ? `\n  Fotos (${r.photos.length}): ${r.photos.slice(0, 3).map((ph) => ph.url).join(' ')}` : ''}`).join('\n')}`
   }
   return `Herramienta "${name}" no disponible.`
 }

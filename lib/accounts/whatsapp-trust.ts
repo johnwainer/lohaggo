@@ -20,6 +20,20 @@ export function whatsappLinkDecision(accounts: PhoneAccount[]): { link: true; us
   return { link: true, userId: a.id }
 }
 
+export type DuplicatePartnerCandidate = { id: string; role: string; isActive: boolean; partnerProfile?: { verified: boolean; isActive: boolean } | null }
+
+/**
+ * A partner who signed up twice with the same number (typo in the email, a second try) has several accounts on
+ * it and neither the code login nor the chat could pick one: the person was locked out of the requests that
+ * go to the verified account. When every account on the number is a partner and exactly one is verified and
+ * active, that one is the account that receives the requests.
+ */
+export function soleVerifiedPartner(accounts: DuplicatePartnerCandidate[]): string | null {
+  if (accounts.length < 2 || accounts.some((a) => a.role !== 'PARTNER')) return null
+  const live = accounts.filter((a) => a.isActive && a.partnerProfile?.verified && a.partnerProfile?.isActive)
+  return live.length === 1 ? live[0].id : null
+}
+
 /**
  * Writing from the number proves the chat holds it, not that the account owner typed their own number: a
  * web sign-up with a mistyped phone would hand the account to whoever has that number if the link marked

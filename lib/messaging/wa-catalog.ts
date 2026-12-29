@@ -1982,6 +1982,21 @@ export const WA_CATALOG: WaCatalogEntry[] = [
     }
   },
   {
+    "code": "C53",
+    "name": "lh_socio_atento_solicitudes",
+    "category": "UTILITY",
+    "body": "🔔 Hola {{1}}, hoy están llegando solicitudes de clientes a tu cuenta de LoHaggo y las propuestas se las lleva quien responde primero. Cuando te llegue un aviso, toca *Proponer por aquí* o entra desde el botón para ver el detalle completo.",
+    "variables": {
+      "1": "Carlos",
+      "2": "partner?tab=my-requests"
+    },
+    "quickReplies": [],
+    "url": {
+      "title": "Ver solicitudes",
+      "url": "https://www.lohaggo.com/{{2}}"
+    }
+  },
+  {
     "code": "B41",
     "name": "lh_cliente_resena_google",
     "category": "UTILITY",
